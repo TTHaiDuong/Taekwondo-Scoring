@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useState } from "react"
 import { Oswald, JetBrains_Mono } from "next/font/google"
 import QRCode from "react-qr-code"
-import { getSingletonSocket } from "@/scripts/global-client-io"
+import useSocket from "@/scripts/global-client-io"
 import { useShortcut } from "@/components/MobileOperator"
+import { useSearchParams } from "next/navigation"
 
 // ============================================================
 // TRANG CHIA SẺ KẾT NỐI — dùng ở bàn điều khiển/khu vực check-in trước
@@ -38,6 +39,9 @@ const GROUPS: { id: GroupId; label: string; belt: string; accent: string }[] = [
 ]
 
 export default function SharePage() {
+    const searchParams = useSearchParams()
+
+    const socket = useSocket()
     const [ip, setIp] = useState<string | null>(null)
     const [courtId, setCourtId] = useState("1")
     const [ssid, setSsid] = useState("Scoring Server")
@@ -45,10 +49,22 @@ export default function SharePage() {
     const [active, setActive] = useState<GroupId>("wifi")
 
     useEffect(() => {
-        getSingletonSocket().emit("localIp:get", (resolvedIp: string) => setIp(resolvedIp))
-    }, [])
+        if (!socket) return
+        socket.emit("localIp:get", (resolvedIp: string) => setIp(resolvedIp))
+    }, [socket])
 
     const origin = useMemo(() => {
+        const tunnel = searchParams.get("tunnel")
+        if (tunnel) {
+            return {
+                operator: `${tunnel}/operator?courtId=${courtId}`,
+                judge: `${tunnel}/judge?courtId=${courtId}`,
+                tracking: `${tunnel}/tracking?courtId=${courtId}`,
+                camera: `${tunnel}/camera?courtId=${courtId}&cameraId=main`,
+                ivr: `${tunnel}/ivr?courtId=${courtId}`
+            }
+        }
+
         if (typeof window === "undefined" || !ip) return null
         const port = window.location.port
         return {

@@ -70,7 +70,9 @@ initCamera(app)
 const io = new Server(server, {
     path: "/api/socket.io",
     maxHttpBufferSize: 1e8,
-    cors: { origin: "*" }
+    cors: { origin: "*" },
+    pingInterval: 25000,
+    pingTimeout: 60000, // tăng lên, tunnel có thể có độ trễ/jitter cao hơn LAN
 })
 
 // Auth middleware phải đăng ký TRƯỚC io.on("connection")

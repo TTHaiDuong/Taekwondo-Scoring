@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { getSingletonSocket } from "@/scripts/global-client-io"
+import useSocket from "@/scripts/global-client-io"
 import {
     emptyBreakdown,
     inferScoreLeader,
@@ -11,6 +11,7 @@ import {
  * @todo Trong tương lai cần xoá tham số courtId, server sẽ gắn courtId cho đối tượng client.
  */
 export default function useScore(courtId: string) {
+    const socket = useSocket()
     const [roundResult, setRoundResult] = useState<ScoreLeader>({ totalBlue: 0, totalRed: 0, leader: null })
     const [blueBreakdown, setBlueBreakdown] = useState<ScoreBreakdown>(emptyBreakdown())
     const [redBreakdown, setRedBreakdown] = useState<ScoreBreakdown>(emptyBreakdown())
@@ -21,7 +22,7 @@ export default function useScore(courtId: string) {
     }, [blueBreakdown, redBreakdown])
 
     useEffect(() => {
-        const socket = getSingletonSocket()
+        if (!socket) return
 
         const onConnect = () => {
             socket.emit("court:join", { courtId })
@@ -48,7 +49,7 @@ export default function useScore(courtId: string) {
             socket.off("score:red:update", onRedUpdate)
             socket.off("score:reset", onReset)
         }
-    }, [])
+    }, [socket, courtId])
 
     return {
         blueScore: blueBreakdown,

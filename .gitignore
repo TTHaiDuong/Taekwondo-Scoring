@@ -2,10 +2,12 @@
 
 # this project
 caddy/caddy.exe
+tunnel/cloudflared.exe
 /certificates
 /livekit
 public/clips/
 public/hls/
+tunnel-info.json
 
 # dependencies
 /node_modules

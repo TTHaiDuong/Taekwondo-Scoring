@@ -1,6 +1,6 @@
 "use client"
 
-import { getSingletonSocket } from "@/scripts/global-client-io"
+import useSocket from "@/scripts/global-client-io"
 import { emptyBreakdown, inferScoreLeader, ScoreLeader, ScoreBreakdown, Side, WinCode } from "@/scripts/match-types"
 import { useEffect, useState } from "react"
 import { io, Socket } from "socket.io-client"
@@ -19,6 +19,8 @@ import { useSearchParams } from "next/navigation"
 // ── Socket ────────────────────────────────────────────────────
 
 function useScoreboard(courtId: string) {
+    const socket = useSocket()
+
     const [blueScore, setBlueScore] = useState<ScoreBreakdown>(emptyBreakdown())
     const [redScore, setRedScore] = useState<ScoreBreakdown>(emptyBreakdown())
     const [roundWinner, setRoundWinner] = useState<ScoreLeader>()
@@ -49,7 +51,7 @@ function useScoreboard(courtId: string) {
     }, [blueScore, redScore])
 
     useEffect(() => {
-        const socket = getSingletonSocket()
+        if (!socket) return
 
         socket.on("connect", () => {
             setConnected(true)
@@ -117,7 +119,7 @@ function useScoreboard(courtId: string) {
         })
 
         return () => { socket.disconnect() }
-    }, [courtId])
+    }, [socket, courtId])
 
     return {
         blueScore, redScore, roundWinner,
@@ -187,6 +189,7 @@ function StatCell(props: {
 
 export default function TrackingBoard() {
     const searchParams = useSearchParams();
+    const socket = useSocket()
 
     const [mode, setMode] = useState<string>()
     const [interruptionMsg, setInterruptionMsg] = useState<WinCode>()
@@ -209,7 +212,8 @@ export default function TrackingBoard() {
     const headerText = [s.category, s.weight].filter(Boolean).join(" · ") || "Taekwondo"
 
     useEffect(() => {
-        const socket = getSingletonSocket()
+        if (!socket) return
+
         socket.emit("test:get", { courtId }, (isTest: boolean) => {
             if (isTest) setMode("test")
         })
@@ -229,7 +233,7 @@ export default function TrackingBoard() {
         socket.on("score:mode:update", (data: { mode: string }) => {
             setMode(data.mode)
         })
-    }, [])
+    }, [socket, courtId])
 
     useEffect(() => {
         if (s.timerRunning) setInterruptionMsg(undefined)
@@ -409,6 +413,7 @@ export default function TrackingBoard() {
                     judgesNum={3}
                     voteThreshold={2}
                     className="h-full"
+                    courtId={courtId}
                 />
             </div>
 
@@ -418,6 +423,7 @@ export default function TrackingBoard() {
                     judgesNum={3}
                     voteThreshold={2}
                     className="h-full"
+                    courtId={courtId}
                 />
             </div>
 

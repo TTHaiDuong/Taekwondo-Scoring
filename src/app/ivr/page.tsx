@@ -4,7 +4,7 @@ import Hls, { Level } from "hls.js"
 import { useEffect, useRef, useState, useCallback, useMemo } from "react"
 import { useSearchParams } from "next/navigation"
 import { PointType, ScoreEvent } from "@/scripts/match-types"
-import { getSingletonSocket } from "@/scripts/global-client-io"
+import useSocket from "@/scripts/global-client-io"
 import { getTimeString } from "@/components/MobileOperator"
 import usePageVisibility from "@/components/UsePageVisibility"
 import useVideoContentRect from "@/components/UseVideoContentRect"
@@ -788,9 +788,11 @@ type ScoreHistoryEntry = {
 // ── Hook suy luận / truy vết các đòn đánh diễn ra trong vòng 2.5s ──
 function useScoreOverlay(courtId: string, wallClockTimeMs: number | null) {
     const [entries, setEntries] = useState<ScoreHistoryEntry[]>()
+    const socket = useSocket()
 
     useEffect(() => {
-        const socket = getSingletonSocket()
+        if (!socket) return
+
         socket.emit("court:join", { courtId })
         socket.emit("score:events:get", { courtId }, (entries: ScoreHistoryEntry[]) => {
             setEntries(entries)
@@ -802,7 +804,7 @@ function useScoreOverlay(courtId: string, wallClockTimeMs: number | null) {
 
         socket.on("score:event:add", onAdd)
         return () => { socket.off("score:event:add", onAdd) }
-    }, [courtId])
+    }, [socket, courtId])
 
     return useMemo(() => {
         if (wallClockTimeMs === null || !entries || entries.length === 0) {
@@ -1227,9 +1229,11 @@ type TimerHistoryEntry = {
 
 function useTimerOverlay(courtId: string, wallClockTimeMs: number | null) {
     const [entries, setEntries] = useState<TimerHistoryEntry[]>()
+    const socket = useSocket()
 
     useEffect(() => {
-        const socket = getSingletonSocket()
+        if (!socket) return
+
         socket.emit("timer:events:get", { courtId }, (evts: TimerHistoryEntry[]) => {
             setEntries(evts)
         })
@@ -1238,7 +1242,7 @@ function useTimerOverlay(courtId: string, wallClockTimeMs: number | null) {
         }
         socket.on("timer:event:add", onAdd)
         return () => { socket.off("timer:event:add", onAdd) }
-    }, [courtId])
+    }, [socket, courtId])
 
     return useMemo(() => {
         if (wallClockTimeMs === null || !entries || entries.length === 0) {

@@ -1,4 +1,4 @@
-import { getSingletonSocket } from "@/scripts/global-client-io"
+import useSocket from "@/scripts/global-client-io"
 import { Side, POINT_MAP } from "@/scripts/match-types"
 import { JudgePointType } from "@/server/services/score"
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from "react"
@@ -15,7 +15,9 @@ export const JudgePressStack = forwardRef((props: {
     judgesNum: number
     voteThreshold: number
     className?: string
+    courtId: string
 }, ref) => {
+    const socket = useSocket()
     const [judges, setJudges] = useState<JudgePress[]>(Array.from({ length: props.judgesNum }, () => ({})))
 
     const handleJudgePress = useCallback((judgeOrder: number, pointType: JudgePointType, isCommit: boolean, timeout: number = 1000) => {
@@ -54,25 +56,25 @@ export const JudgePressStack = forwardRef((props: {
     }), [judges])
 
     useEffect(() => {
-        setJudges(Array.from({ length: props.judgesNum }, () => ({})))
+        if (!socket) return
 
-        const socket = getSingletonSocket()
+        setJudges(Array.from({ length: props.judgesNum }, () => ({})))
 
         const handlePress = (data: { judgeOrder: number, side: Side, pointType: JudgePointType }) => {
             if (props.side !== data.side) return
             handleJudgePress(data.judgeOrder, data.pointType, false, 1000)
         }
-
-        const handleCommit = (data: { side: Side, pointType: JudgePointType, votersOrder: number[] }) => {
+        const handleCommit = (data: { side: Side, pointType: JudgePointType, judgeOrder: number[] }) => {
             if (props.side !== data.side) return
 
             // const idxs = findSimilar(data.pointType)
             // if (idxs.length < props.voteThreshold) return
 
             // idxs.forEach(i => handleJudgePress(i, data.pointType, true, 1000))
-            data.votersOrder.forEach(i => handleJudgePress(i, data.pointType, true, 1000))
+            data.judgeOrder.forEach(i => handleJudgePress(i, data.pointType, true, 1000))
         }
 
+        socket.emit("court:join", { courtId: props.courtId })
         socket.on("judge:press", handlePress)
         socket.on("judge:commit", handleCommit)
 
@@ -81,7 +83,7 @@ export const JudgePressStack = forwardRef((props: {
             socket.off("judge:press", handlePress)
             socket.off("judge:commit", handleCommit)
         }
-    }, [props.judgesNum, props.side, props.voteThreshold])
+    }, [socket, props.courtId, props.judgesNum, props.side, props.voteThreshold])
 
     return (
         <div className={`${props.className}

@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState, useCallback } from "react"
 import { io, Socket } from "socket.io-client"
-import { getSingletonSocket, setAuthToken } from "@/scripts/global-client-io"
 import { useSearchParams } from "next/navigation"
+import useSocket from "@/scripts/global-client-io"
 
 
 // ============================================================
@@ -368,9 +368,8 @@ export default function Judge() {
     const searchParams = useSearchParams();
 
     const courtId = searchParams.get("courtId") ?? "1"
-    const env = useEnvironment()
 
-    const socketRef = useRef<Socket | null>(null)
+    const socket = useSocket()
     const [connected, setConnected] = useState(false)
     const [authed, setAuthed] = useState(false)
     const [judgeOrder, setJudgeOrder] = useState<number | undefined>(undefined)
@@ -419,11 +418,10 @@ export default function Judge() {
 
     // ── Kết nối socket + auth ──────────────────────────────
     useEffect(() => {
+        if (!socket) return
+
         const session = loadSession()
         const token = session?.token ?? null
-
-        const socket = getSingletonSocket()
-        socketRef.current = socket
 
         socket.on("connect", () => {
             setConnected(true)
@@ -466,9 +464,7 @@ export default function Judge() {
         socket.on("judge:order:update", (data: { order: number }) => {
             setJudgeOrder(data.order)
         })
-
-        return () => { socket.disconnect() }
-    }, [courtId])
+    }, [socket, courtId])
 
     // ── Flash feedback ─────────────────────────────────────
     function flash(side: Side, score: ScoreType) {
@@ -484,19 +480,21 @@ export default function Judge() {
 
     // ── Emit score ─────────────────────────────────────────
     const handlePress = useCallback((side: Side, score: ScoreType) => {
+        if (!socket) return
+
         const map = {
             1: "punch",
             2: "trunkKick",
             3: "headKick"
         }
         flash(side, score)
-        socketRef.current?.emit("score:judge:update", {
+        socket.emit("score:judge:update", {
             courtId,
             side,
             pointType: map[score],
         })
         playTick()
-    }, [])
+    }, [socket, courtId])
 
     // ── Judge UI ───────────────────────────────────────────
     return (

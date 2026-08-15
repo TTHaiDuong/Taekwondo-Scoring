@@ -3,17 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "concurrently -n next,server,open,caddy -c magenta,blue,cyan,yellow \"npm run dev:next\" \"npm run dev:server\" \"npm run dev:open\" \"npm run dev:caddy\"",
-    "dev:no-watch": "concurrently -n next,server,open,caddy -c magenta,blue,cyan,yellow \"npm run dev:next\" \"npm run dev:server:no-watch\" \"npm run dev:open\" \"npm run dev:caddy\"",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint",
-    "dev:open": "wait-on http://localhost:3000/share && npx open-cli --app edge http://localhost:3000/share",
+    "dev": "concurrently -n next,server,open,caddy -c magenta,blue,cyan,yellow \"npm run dev:next\" \"npm run dev:server\" \"npm run dev:tunnel\" \"npm run dev:caddy\"",
+    "dev:no-watch": "concurrently -n next,server,open,caddy -c magenta,blue,cyan,yellow \"npm run dev:next\" \"npm run dev:server:no-watch\" \"npm run dev:tunnel\" \"npm run dev:caddy\"",
+    "dev:next": "npx next dev --hostname 0.0.0.0 --port 3000 --turbopack",
     "dev:server": "node --watch --import tsx/esm ./src/server/server.ts",
     "dev:server:no-watch": "node --import tsx/esm ./src/server/server.ts",
-    "dev:next": "npx next dev --hostname 0.0.0.0 --port 3000 --turbopack",
-    "dev:caddy": "node --import tsx/esm ./start.ts",
-    "dev:https": "concurrently -n next,server -c magenta,blue \"next dev --turbopack --experimental-https\" \"npm run dev:server\""
+    "dev:caddy": "node --import tsx/esm ./caddy/start.ts",
+    "dev:tunnel": "node --import tsx/esm ./tunnel/start.ts",
+    "dev:open": "wait-on http://localhost:3000/share && npx open-cli --app edge http://localhost:3000/share",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
   },
   "dependencies": {
     "cors": "^2.8.5",

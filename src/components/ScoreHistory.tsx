@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { ScoreEvent, Round, POINT_MAP, Side, PointType } from "../scripts/match-types"
-import { getSingletonSocket } from "@/scripts/global-client-io"
+import useSocket from "@/scripts/global-client-io"
 import { JudgePointType, ScoreHistoryEntry } from "@/server/services/score"
 
 // ============================================================
@@ -24,7 +24,7 @@ function EventItem(props: {
 }) {
     const { event } = props
     const isBlue = event.side === "blue"
-    const isGj = event.pointType === "gamjeom" || event.pointType === "eejeom"
+    const isGj = event.pointType === "eeljeom" || event.pointType === "eejeom"
     const pts = POINT_MAP[event.pointType]
 
     // Dấu +/- dựa theo action thực tế, không suy luận từ side nữa
@@ -66,7 +66,7 @@ function EventItem(props: {
                     {isGj && (
                         <span className="text-white/40 font-normal">
                             {" "}
-                            {event.pointType === "gamjeom" ? "Gam-jeom" : "Ee-jeom"}
+                            {event.pointType === "eeljeom" ? "Eel-jeom" : "Ee-jeom"}
                             {` (${actionSign}${pts} cho ${isBlue ? "Đỏ" : "Xanh"})`}
                         </span>
                     )}
@@ -112,11 +112,11 @@ export default function ScoreHistory(props: {
     roundNo: 1 | 2 | 3 | "golden"
     onUndo?: () => void
 }) {
+    const socket = useSocket()
     const [events, setEvents] = useState<ScoreEvent[]>()
 
     useEffect(() => {
-        const socket = getSingletonSocket()
-
+        if (!socket) return
         socket.emit("score:events:get", { courtId: props.courtId, operator: true }, (events: ScoreHistoryEntry[]) => {
             const evts = events
                 .filter((e): e is ScoreHistoryEntry & { event: ScoreEvent } => e.event !== null)
@@ -166,7 +166,7 @@ export default function ScoreHistory(props: {
             socket.off("score:event:add", onAdd)
             socket.off("score:reset", onClear)
         }
-    }, [props.courtId, events])
+    }, [socket, props.courtId, events])
 
     if (!events || events.length === 0) {
         return (

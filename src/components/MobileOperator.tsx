@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, useCallback, useEffect, useRef, useState } from "react"
-import { getSingletonSocket, setAuthToken } from "@/scripts/global-client-io"
+import useSocket from "@/scripts/global-client-io"
 import { PointType, Round, ScoreLeader, ScoreBreakdown, Side, calcTotalFromBreakdown, emptyBreakdown, inferScoreLeader } from "@/scripts/match-types"
 import MobileSetting, { createBinding } from "./MobileSetting"
 import QuickAccess from "./QuickAccess"
@@ -403,6 +403,7 @@ function ScorePanel(props: {
     isLeading: boolean
     cameraOn?: boolean
     onCameraClick?: () => void
+    courtId: string
 }) {
     const isBlue = props.side === "blue"
     const bg = isBlue
@@ -428,6 +429,7 @@ function ScorePanel(props: {
                 judgesNum={3}
                 voteThreshold={2}
                 className={`row-span-3 ${props.side === "blue" ? "pl-[8px]" : "pr-[8px]"}`}
+                courtId={props.courtId}
             />
 
             <div />
@@ -721,6 +723,7 @@ export const useShortcut = (e: KeyboardEvent) => e.ctrlKey || e.shiftKey || e.al
 export default function MobileOperator() {
     // ── State ──────────────────────────────────────────────
     const searchParams = useSearchParams()
+    const socket = useSocket()
 
     const [courtId, setCourtId] = useState(searchParams.get("courtId") ?? "1")
     const [roundWinner, setRoundWinner] = useState<ScoreLeader>({ totalBlue: 0, totalRed: 0, leader: null })
@@ -770,22 +773,23 @@ export default function MobileOperator() {
     }, [])
 
     useEffect(() => {
+        if (!socket) return
+
         const scoreResult = inferScoreLeader(blueScore, redScore)
         setRoundWinner(scoreResult)
 
         if (pointGapEnabled && Math.abs(scoreResult.totalBlue - scoreResult.totalRed) >= pointGap) {
             const winner: Side = scoreResult.totalBlue > scoreResult.totalRed ? "blue" : "red"
-            const socket = getSingletonSocket()
             if (timerRunning) setPtgDialogVisible(true)
             socket.emit("timer:stop", { courtId }, () => {
                 socket.emit("round:winner:set", { courtId, winner, winCode: "PTG" })
             })
         }
-    }, [blueScore, redScore, pointGapEnabled, pointGap])
+    }, [socket, blueScore, redScore, pointGapEnabled, pointGap])
 
     // ── Socket ──────────────────────────────────────────────
     useEffect(() => {
-        const socket = getSingletonSocket()
+        if (!socket) return
 
         const onConnect = () => {
             socket.emit("court:join", { courtId })
@@ -839,12 +843,12 @@ export default function MobileOperator() {
 
             return
             // Nhận courtId VÀ JWT token từ server
-            socket.emit("court:create", (id: string, token: string) => {
-                setCourtId(id)
-                if (token) setAuthToken(token)
-                // Khởi tạo match sau khi có JWT (server cần auth để init)
-                socket.emit("match:init")
-            })
+            // socket.emit("court:create", (id: string, token: string) => {
+            //     setCourtId(id)
+            //     if (token) setAuthToken(token)
+            //     // Khởi tạo match sau khi có JWT (server cần auth để init)
+            //     socket.emit("match:init")
+            // })
         }
 
         if (socket.connected) onConnect()
@@ -893,24 +897,24 @@ export default function MobileOperator() {
             socket.off("timer:duration:updated")
             clearInterval(pingInterval)
         }
-    }, [])
+    }, [socket, courtId])
 
     // ── Actions ────────────────────────────────────────────
     const canScore = mode === "match" && !timerRunning || mode === "test"
 
-    function emitScore(side: Side, pointType: PointType, value: "increase" | "decrease") {
-        if (!canScore) return
+    const emitScore = useCallback((side: Side, pointType: PointType, value: "increase" | "decrease") => {
+        if (!canScore || !socket) return
 
-        getSingletonSocket().emit("score:operator:update", {
+        socket.emit("score:operator:update", {
             courtId,
             side,
             pointType,
             value
         })
-    }
+    }, [socket, courtId, canScore])
 
     const toggleTimer = useCallback(() => {
-        const socket = getSingletonSocket()
+        if (!socket) return
         if (timerRunning) {
             socket.emit("timer:stop", { courtId })
         } else if (remainingMs > 0) {
@@ -919,7 +923,7 @@ export default function MobileOperator() {
             setQuickAccessVisible(true)
             setIsOpenClearScore(true)
         }
-    }, [timerRunning, remainingMs])
+    }, [socket, timerRunning, remainingMs])
 
     const [isOpenClearScore, setIsOpenClearScore] = useState<boolean>(false)
 
@@ -995,22 +999,23 @@ export default function MobileOperator() {
 
     // Thay hẳn effect leavePageBreakTimer cũ bằng bản này
     useEffect(() => {
+        if (!socket) return
         if (isPageActive) setToastMessage(null)
         if (isPageActive || !timerRunning) return   // chỉ quan tâm lúc rời trang MÀ đồng hồ đang chạy
 
         if (leavePageBreakTimer) {
-            getSingletonSocket().emit("timer:stop", { courtId })
+            socket.emit("timer:stop", { courtId })
             showToast((<>Đồng hồ<br />ĐÃ TẠM DỪNG</>), "paused")
         } else {
             // Cài đặt KHÔNG tự dừng khi rời trang — đồng hồ vẫn chạy ngầm,
             // đây là tình huống dễ mất kiểm soát nhất nên cần cảnh báo rõ ràng.
             showToast((<>Đồng hồ<br />VẪN ĐANG CHẠY!</>), "warning")
         }
-    }, [leavePageBreakTimer, isPageActive, timerRunning, courtId, showToast])
+    }, [socket, leavePageBreakTimer, isPageActive, timerRunning, courtId, showToast])
 
     const clearScore = useCallback(() => {
+        if (!socket) return
         setQuickAccessVisible(false)
-        const socket = getSingletonSocket()
         socket.emit("timer:stop", { courtId }, () => {
             socket.emit("timer:remainingMs:update", {
                 courtId,
@@ -1019,7 +1024,7 @@ export default function MobileOperator() {
                 socket.emit("currentRound:score:clear")
             })
         })
-    }, [roundMs, courtId])
+    }, [socket, roundMs, courtId])
 
     // ── Render ─────────────────────────────────────────────
     return (
@@ -1070,22 +1075,26 @@ export default function MobileOperator() {
                             onClose={() => setSettingVisible(false)}
                             roundMs={roundMs}
                             onRoundMsChanged={v => {
-                                getSingletonSocket().emit("match:config:set", { courtId, config: { roundMs: v } })
-                                setRoundMs(v)
+                                if (!socket) return;
+                                socket.emit("match:config:set", { courtId, config: { roundMs: v } });
+                                setRoundMs(v);
                             }}
                             pointGap={pointGap}
                             onPointGapChanged={newPt => {
-                                getSingletonSocket().emit("match:config:set", { courtId, config: { pointGap: newPt } })
+                                if (!socket) return;
+                                socket.emit("match:config:set", { courtId, config: { pointGap: newPt } })
                                 setPointGap(newPt)
                             }}
                             pointGapEnabled={pointGapEnabled}
                             onApplyPTGChanged={v => {
-                                getSingletonSocket().emit("match:config:set", { courtId, config: { pointGapEnabled: v } })
+                                if (!socket) return;
+                                socket.emit("match:config:set", { courtId, config: { pointGapEnabled: v } })
                                 setPointGapEnabled(v)
                             }}
                             leavePageBreakTimer={leavePageBreakTimer}
                             onLeavePageBreakTimerChanged={v => {
-                                getSingletonSocket().emit("match:config:set", { courtId, config: { leavePageBreakTimer: v } })
+                                if (!socket) return;
+                                socket.emit("match:config:set", { courtId, config: { leavePageBreakTimer: v } })
                                 setLeavePageBreakTimer(v)
                             }}
                         />
@@ -1147,7 +1156,8 @@ export default function MobileOperator() {
                             <TimePicker
                                 initTimeMs={remainingMs}
                                 onSubmit={(ms) => {
-                                    if (ms !== undefined) getSingletonSocket().emit("timer:remainingMs:update", { courtId, remainingMs: ms })
+                                    if (!socket) return;
+                                    if (ms !== undefined) socket.emit("timer:remainingMs:update", { courtId, remainingMs: ms })
                                     setTimePickerVisible(false)
                                 }} />
 
@@ -1156,7 +1166,8 @@ export default function MobileOperator() {
                         font-semibold bg-white text-black active:scale-95 transition-transform
                         min-w-[80px] shadow-md"
                                 onClick={() => {
-                                    getSingletonSocket().emit("timer:remainingMs:update", { courtId, remainingMs: roundMs })
+                                    if (!socket) return;
+                                    socket.emit("timer:remainingMs:update", { courtId, remainingMs: roundMs })
                                     setTimePickerVisible(false)
                                 }}
                             >
@@ -1197,6 +1208,7 @@ export default function MobileOperator() {
                                 isLeading={roundWinner.leader === "blue"}
                                 cameraOn={ivrState.blue.remaining > 0}
                                 onCameraClick={() => setIvrSide("BLUE")}
+                                courtId={courtId}
                             />
 
                             {/* Clock */}
@@ -1207,8 +1219,9 @@ export default function MobileOperator() {
                                 isRunning={timerRunning}
                                 mode={mode}
                                 onToggle={() => {
+                                    if (!socket) return;
                                     if (timerRunning)
-                                        getSingletonSocket().emit("timer:stop", { courtId }, () => {
+                                        socket.emit("timer:stop", { courtId }, () => {
                                             setTimePickerVisible(true)
                                         })
                                     else
@@ -1223,6 +1236,7 @@ export default function MobileOperator() {
                                 isLeading={roundWinner.leader === "red"}
                                 cameraOn={ivrState.red.remaining > 0}
                                 onCameraClick={() => setIvrSide("RED")}
+                                courtId={courtId}
                             />
                         </div>
 
@@ -1279,7 +1293,7 @@ export default function MobileOperator() {
                             <div className="flex flex-col items-end gap-[3px]">
                                 <span className="text-[9px] font-semibold text-white/30 tracking-wider">CHẾ ĐỘ</span>
                                 <ModeSelector current={mode} onChange={(m) => {
-                                    const socket = getSingletonSocket()
+                                    if (!socket) return;
                                     if (m === "test")
                                         socket.emit("test:open", { courtId }, () => {
                                             setMode("test")
