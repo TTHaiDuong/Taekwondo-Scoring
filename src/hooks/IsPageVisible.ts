@@ -1,13 +1,17 @@
 import { useEffect, useState } from "react"
 
 // ── Hook: phát hiện trang mất focus/bị ẩn ──────────────────────
-export default function usePageVisibility() {
+export default function useIsPageVisible() {
     const [isActive, setIsActive] = useState(true)
 
     useEffect(() => {
         function updateActive() {
             // Chỉ coi là "active" khi tab đang hiện VÀ window đang có focus
-            setIsActive(document.visibilityState === "visible" && document.hasFocus())
+            const isActive =
+                document.visibilityState === "visible"
+                && document.hasFocus()
+
+            setIsActive(isActive)
         }
 
         updateActive()

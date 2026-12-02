@@ -1,7 +1,7 @@
 import { Swiper, SwiperSlide } from "swiper/react"
 import { useRef, useState, forwardRef, useImperativeHandle, useEffect, useMemo, ReactNode } from "react"
 import { FreeMode, Mousewheel } from 'swiper/modules'
-import { useIsMobile } from "./UseStates"
+import { useIsMobile } from "../hooks/UseStates"
 
 type TimeUnit = "minutesTens" | "minutesUnits" | "secondsTens" | "secondsUnits" | "millisHundreds" | "millisTens"
 type TimeParts = { [K in TimeUnit]: number }

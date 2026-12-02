@@ -20,10 +20,10 @@ import TimePicker from "./TimePicker"
 import { JudgePointType } from "@/server/services/score"
 import { JudgePressStack } from "./JudgePress"
 import { motion, AnimatePresence, useDragControls, useMotionValue, useAnimation, variantPriorityOrder } from "framer-motion"
-import usePageVisibility from "./UsePageVisibility"
+import useIsPageVisible from "../hooks/IsPageVisible"
 import { useIsDesktop } from "./UseIsDesktop"
 import FitText from "./FitText"
-import useScreenWakeLock from "./UseScreenWakeLock"
+import useScreenWakeLock from "../hooks/UseScreenWakeLock"
 import { useSearchParams } from "next/navigation"
 
 // ── Fullscreen hook ───────────────────────────────────────────
@@ -752,7 +752,7 @@ export default function MobileOperator() {
     const [timePickerVisible, setTimePickerVisible] = useState(false)
     const [ptgDialogVisible, setPtgDialogVisible] = useState(false)
 
-    const isPageActive = usePageVisibility()
+    const isPageActive = useIsPageVisible()
 
     useScreenWakeLock()
 

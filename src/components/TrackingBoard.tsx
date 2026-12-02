@@ -4,10 +4,10 @@ import useSocket from "@/scripts/global-client-io"
 import { emptyBreakdown, inferScoreLeader, ScoreLeader, ScoreBreakdown, Side, WinCode } from "@/scripts/match-types"
 import { useEffect, useState } from "react"
 import { io, Socket } from "socket.io-client"
-import useScreenWakeLock from "./UseScreenWakeLock"
+import useScreenWakeLock from "../hooks/UseScreenWakeLock"
 import FitText from "./FitText"
 import { JudgePressStack } from "./JudgePress"
-import useAutoHideCursor from "./AutoHideCursor"
+import useAutoHideCursor from "../hooks/AutoHideCursor"
 import { useSearchParams } from "next/navigation"
 
 // ============================================================

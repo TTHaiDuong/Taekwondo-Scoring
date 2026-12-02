@@ -4,7 +4,7 @@ import { useEffect } from "react"
  * Chống tự động tắt màn hình khi không có tương tác của người dùng.
  * @note Chỉ sử dụng được với `https://`
  * @example
- * function Component() {
+ * function App() {
  *      useScreenWakeLock()
  *      // ...
  * }

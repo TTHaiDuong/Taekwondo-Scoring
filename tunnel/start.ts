@@ -2,6 +2,48 @@ import { spawn, ChildProcessWithoutNullStreams, execSync } from "child_process"
 import open from "open"
 import path from "path"
 import fs from "fs"
+import net from "net"
+
+function waitForPort(
+    port: number | string,
+    host = "localhost",
+    timeoutMs = 30000,
+    intervalMs = 500
+): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const startTime = Date.now()
+
+        const check = () => {
+            const socket = net.createConnection(
+                {
+                    host,
+                    port: Number(port),
+                },
+                () => {
+                    socket.destroy()
+                    resolve()
+                }
+            )
+
+            socket.on("error", () => {
+                socket.destroy()
+
+                if (Date.now() - startTime >= timeoutMs) {
+                    reject(
+                        new Error(
+                            `Timeout: port ${port} không mở sau ${timeoutMs}ms`
+                        )
+                    )
+                    return
+                }
+
+                setTimeout(check, intervalMs)
+            })
+        }
+
+        check()
+    })
+}
 
 function killOldCloudflared() {
     try {
@@ -19,7 +61,13 @@ function startCloudflareTunnel(
     return new Promise((resolve, reject) => {
         const cloudflared = spawn(
             ".\\tunnel\\cloudflared.exe",
-            ["tunnel", "--url", `http://localhost:${port}`],
+            [
+                "tunnel",
+                "--protocol",
+                "http2",
+                "--url",
+                `http://localhost:${port}`,
+            ],
             { cwd: process.cwd(), windowsHide: true }
         )
 
@@ -66,9 +114,6 @@ function startCloudflareTunnel(
     })
 }
 
-// Theo dõi các process đã spawn để dọn dẹp khi thoát
-const runningProcesses: ChildProcessWithoutNullStreams[] = []
-
 function cleanupAndExit() {
     console.log("Đang dọn dẹp tiến trình cloudflared...")
     for (const p of runningProcesses) {
@@ -78,12 +123,6 @@ function cleanupAndExit() {
     killOldCloudflared()
     process.exit()
 }
-
-process.on("SIGINT", cleanupAndExit)   // Ctrl+C
-process.on("SIGTERM", cleanupAndExit)
-process.on("exit", () => {
-    for (const p of runningProcesses) p.kill()
-})
 
 function writeTunnelInfo(data: { nextTunnelUrl: string; serverTunnelUrl: string }) {
     const filePath = path.resolve(process.cwd(), "tunnel-info.json")
@@ -97,6 +136,17 @@ async function main() {
 
         const nextPort = process.env.NEXT_PORT || 3000;
         const serverPort = process.env.SERVER_PORT || 3001;
+
+        console.log(`Đang chờ port ${nextPort}...`)
+        console.log(`Đang chờ port ${serverPort}...`)
+
+        await Promise.all([
+            waitForPort(nextPort),
+            waitForPort(serverPort),
+        ])
+
+        console.log(`Port ${nextPort} đã sẵn sàng`)
+        console.log(`Port ${serverPort} đã sẵn sàng`)
 
         const [next, server] = await Promise.all([
             startCloudflareTunnel(nextPort),
@@ -125,5 +175,14 @@ async function main() {
         cleanupAndExit()
     }
 }
+
+// Theo dõi các process đã spawn để dọn dẹp khi thoát
+const runningProcesses: ChildProcessWithoutNullStreams[] = []
+
+process.on("SIGINT", cleanupAndExit)   // Ctrl+C
+process.on("SIGTERM", cleanupAndExit)
+process.on("exit", () => {
+    for (const p of runningProcesses) p.kill()
+})
 
 main()

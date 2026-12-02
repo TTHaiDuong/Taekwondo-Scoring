@@ -3,6 +3,7 @@
 // ============================================================
 
 // --- Mã kết quả ---
+/** Mã thắng cuộc sử dụng cho một hiệp hoặc cả trận đấu. */
 export const WIN_CODES = ["PTG", "WIN", "GDP", "SUP", "RSC", "KO", "PUN", "WDR", "DSQ"] as const
 export type WinCode = typeof WIN_CODES[number]
 export const WIN_CODES_DESCRIPTION: Readonly<Record<WinCode, string>> = {
@@ -66,8 +67,8 @@ export type Round = {
     roundNo: RoundNo
     winner?: Side
     winCode?: WinCode
-    blueBreakdown: ScoreBreakdown
-    redBreakdown: ScoreBreakdown
+    blueBreakdown: ScoreBreakdown //
+    redBreakdown: ScoreBreakdown //
 }
 export function createEmptyRound(roundNo: RoundNo): Round {
     return {

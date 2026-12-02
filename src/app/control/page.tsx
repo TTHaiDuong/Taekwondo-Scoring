@@ -16,7 +16,7 @@ import TimePicker from "@/components/TimePicker"
 import EditIcon from "@/assets/edit.svg"
 import FitText from "@/components/FitText"
 import { whoAdvantage } from "@/scripts/business"
-import { useIsMobile } from "@/components/UseStates"
+import { useIsMobile } from "@/hooks/UseStates"
 
 export type Score = {
     1: number,

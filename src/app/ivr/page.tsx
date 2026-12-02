@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation"
 import { PointType, ScoreEvent } from "@/scripts/match-types"
 import useSocket from "@/scripts/global-client-io"
 import { getTimeString } from "@/components/MobileOperator"
-import usePageVisibility from "@/components/UsePageVisibility"
+import useIsPageVisible from "@/hooks/IsPageVisible"
 import useVideoContentRect from "@/components/UseVideoContentRect"
 import { motion, AnimatePresence } from "framer-motion"
 
@@ -650,7 +650,7 @@ export default function Viewer() {
     const { score: currentScore, redIcons, blueIcons } = useScoreOverlay(courtId, wallClockTimeMs)
     const { remainingMs: timerRemainingMs, hasStarted, isRunning } = useTimerOverlay(courtId, wallClockTimeMs)
 
-    const isPageActive = usePageVisibility()
+    const isPageActive = useIsPageVisible()
     useEffect(() => {
         if (!isPageActive && !isFollowingLive) jumpLive()
     }, [isPageActive, isFollowingLive, jumpLive])
