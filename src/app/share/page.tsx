@@ -76,19 +76,29 @@ export default function SharePage() {
         }
     }, [ip, courtId])
 
-    const wifiQR = `WIFI:T:WPA;S:${ssid};P:${password};H:false;;`
+    const wifiQR = useMemo(() => {
+        return `WIFI:T:WPA;S:${ssid};P:${password};H:false;;`
+    }, [ssid, password])
 
-    const controlLinks: LinkItem[] = origin ? [
-        { label: "Điều khiển", hint: "Điều khiển trận — nhập điểm, thời gian, luật", url: origin.operator },
-        { label: "Bảng theo dõi", hint: "Màn hình theo dõi trận cho ban tổ chức", url: origin.tracking },
-    ] : []
+    const controlLinks: LinkItem[] = useMemo(() => {
+        if (!origin) return []
+        return [
+            { label: "Điều khiển", hint: "Điều khiển trận — nhập điểm, thời gian, luật", url: origin.operator },
+            { label: "Bảng theo dõi", hint: "Màn hình theo dõi trận cho ban tổ chức", url: origin.tracking },
+        ]
+    }, [origin])
 
-    const viewLinks: LinkItem[] = origin ? [
-        { label: "Xem lại (IVR)", hint: "Xem trực tiếp + tua lại tình huống", url: origin.ivr },
-        { label: "Camera", hint: "Thiết bị quay — mỗi máy tự đặt tên riêng", url: origin.camera },
-    ] : []
+    const viewLinks: LinkItem[] = useMemo(() => {
+        if (!origin) return []
+        return [
+            { label: "Xem lại (IVR)", hint: "Xem trực tiếp + tua lại tình huống", url: origin.ivr },
+            { label: "Camera", hint: "Thiết bị quay — mỗi máy tự đặt tên riêng", url: origin.camera },
+        ]
+    }, [origin])
 
-    const activeGroup = GROUPS.find(g => g.id === active)!
+    const activeGroup = useMemo(() => {
+        return GROUPS.find(g => g.id === active)!
+    }, [active])
 
     useEffect(() => {
         function isTypingTarget(el: EventTarget | null) {
@@ -150,75 +160,88 @@ export default function SharePage() {
                 ))}
             </nav>
 
-            {/* ── Nội dung nhóm đang chọn ── */}
-            <main className="flex-1 min-h-0 overflow-y-auto">
-                <div className="min-h-full flex flex-col items-center justify-start gap-[20px] py-[20px]">
+            {/* ── Khu vực nội dung ── */}
+            <main className="flex-1 min-h-0 flex flex-col overflow-hidden">
 
-                    {active !== "wifi" && (
-                        <div className="flex items-center gap-[16px]">
-                            <label className="text-[15px] tracking-[0.1em] uppercase text-[#8B93A1]">Sân</label>
-                            <input
-                                value={courtId}
-                                onBlur={e => {
-                                    if (!e.target.value)
-                                        setCourtId("1")
-                                }}
-                                onChange={e => setCourtId(e.target.value.replace(/[^0-9]/g, ""))}
-                                className="w-[80px] text-center bg-[#1C2028] border border-[#2A2F3A] rounded-[10px] py-[8px]
-                                text-[22px] font-[family-name:var(--font-mono)] text-[#F3F1EA] outline-none focus:border-[#D6A643]"
-                            />
-                        </div>
-                    )}
+                {/* ── Bộ chọn sân: nằm ngoài vùng cuộn ── */}
+                {active !== "wifi" && (
+                    <div className="shrink-0 flex items-center justify-center gap-[16px] py-[16px]">
+                        <label className="text-[15px] tracking-[0.1em] uppercase text-[#8B93A1]">
+                            Sân
+                        </label>
 
-                    {active === "wifi" && (
-                        <div className="flex-1 flex-center">
-                            <Card beltColor="#EDEBE3" title="Wi-Fi" qrValue={wifiQR}>
-                                <Field label="Tên mạng" value={ssid} onChange={setSsid} mono align="left" />
-                                <Field label="Mật khẩu" value={password} onChange={setPassword} mono align="left" />
-                            </Card>
-                        </div>
-                    )}
+                        <input
+                            value={courtId}
+                            onBlur={e => {
+                                if (!e.target.value)
+                                    setCourtId("1")
+                            }}
+                            onChange={e => setCourtId(e.target.value.replace(/[^0-9]/g, ""))}
+                            className="w-[80px] text-center bg-[#1C2028] border border-[#2A2F3A] rounded-[10px] py-[8px]
+                text-[22px] font-[family-name:var(--font-mono)] text-[#F3F1EA] outline-none focus:border-[#D6A643]"
+                        />
+                    </div>
+                )}
 
-                    {active === "control" && (
-                        <LinkGrid links={controlLinks} loading={!origin} beltColor="#D6483A" />
-                    )}
+                {/* ── Vùng nội dung có thể cuộn ── */}
+                <div className="flex-1 min-h-0 overflow-y-auto">
+                    <div className="min-h-full flex flex-col items-center justify-start gap-[20px] py-[20px]">
 
-                    {active === "judge" && (
-                        <div className="flex-1 flex-center">
-                            {!origin ? (
-                                <p className="text-[20px] text-[#8B93A1] tracking-[0.1em] uppercase">Đang lấy địa chỉ mạng...</p>
-                            ) : (
-                                <Card beltColor="#25A7B0" title="Giám định" qrValue={origin.judge}>
-                                    <div className="flex flex-col gap-[10px] items-center">
-                                        <span className="text-[26px] font-semibold tracking-[0.02em] uppercase">Giám định</span>
-                                        <span className="text-[14px] text-[#8B93A1] leading-snug max-w-[300px]">
-                                            Giám định biên — xác nhận đòn chạm. Mỗi giám khảo quét mã riêng trên thiết bị của mình.
-                                        </span>
-                                        <a
-                                            href={origin.judge}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="text-[15px] font-[family-name:var(--font-mono)] text-[#D6A643] break-all max-w-[300px] whitespace-normal">
-                                            {origin.judge}
-                                        </a>
-                                    </div>
+                        {active === "wifi" && (
+                            <div className="flex-1 flex-center">
+                                <Card beltColor="#EDEBE3" title="Wi-Fi" qrValue={wifiQR}>
+                                    <Field label="Tên mạng" value={ssid} onChange={setSsid} mono align="left" />
+                                    <Field label="Mật khẩu" value={password} onChange={setPassword} mono align="left" />
                                 </Card>
-                            )}
-                        </div>
-                    )}
+                            </div>
+                        )}
 
-                    {active === "view" && (
-                        <LinkGrid links={viewLinks} loading={!origin} beltColor="#3A62D8" />
-                    )}
+                        {active === "control" && (
+                            <LinkGrid links={controlLinks} loading={!origin} beltColor="#D6483A" />
+                        )}
 
+                        {active === "judge" && (
+                            <div className="flex-1 flex-center">
+                                {!origin ? (
+                                    <p className="text-[20px] text-[#8B93A1] tracking-[0.1em] uppercase">
+                                        Đang lấy địa chỉ mạng...
+                                    </p>
+                                ) : (
+                                    <Card beltColor="#25A7B0" title="Giám định" qrValue={origin.judge}>
+                                        <div className="flex flex-col gap-[10px] items-center">
+                                            <span className="text-[26px] font-semibold tracking-[0.02em] uppercase">
+                                                Giám định
+                                            </span>
+                                            <span className="text-[14px] text-[#8B93A1] leading-snug max-w-[300px]">
+                                                Giám định biên — xác nhận đòn chạm. Mỗi giám khảo quét mã riêng trên thiết bị của mình.
+                                            </span>
+                                            <a
+                                                href={origin.judge}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="text-[15px] font-[family-name:var(--font-mono)] text-[#D6A643] break-all max-w-[300px] whitespace-normal"
+                                            >
+                                                {origin.judge}
+                                            </a>
+                                        </div>
+                                    </Card>
+                                )}
+                            </div>
+                        )}
+
+                        {active === "view" && (
+                            <LinkGrid links={viewLinks} loading={!origin} beltColor="#3A62D8" />
+                        )}
+
+                    </div>
                 </div>
-            </main >
+            </main>
 
-            <footer className="shrink-0 flex items-center justify-center py-[10px]">
+            {/* <footer className="shrink-0 flex items-center justify-center py-[10px]">
                 <span className="text-[13px] tracking-[0.2em] uppercase text-[#8B93A1]/60">
-                    {activeGroup.label} · Sân {active !== "wifi" ? courtId : "—"}
+                    {activeGroup.label} {active !== "wifi" ? "· Sân " + courtId : ""}
                 </span>
-            </footer>
+            </footer> */}
         </div >
     )
 }
@@ -271,7 +294,7 @@ function LinkGrid(props: { links: LinkItem[]; loading: boolean; beltColor: strin
                     <div className="p-[24px] bg-[#F3F1EA] rounded-[24px] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.6)]">
                         <QRCode value={link.url} size={300} fgColor="#14171C" bgColor="#F3F1EA" />
                     </div>
-                    <div className="w-[48px] h-[5px] rounded-full" style={{ background: props.beltColor }} />
+                    <div className="w-[64px] h-[6px] rounded-full" style={{ background: props.beltColor }} />
                     <div className="flex flex-col items-center gap-[10px] text-center">
                         <span className="text-[26px] font-semibold tracking-[0.02em] uppercase">{link.label}</span>
                         <span className="text-[14px] text-[#8B93A1] leading-snug">{link.hint}</span>

@@ -1,3 +1,5 @@
+// caddy/start.ts
+
 import fs from "fs"
 import { spawn } from "child_process"
 import { getWifiIP } from "../src/server/services/get-ip.js"
